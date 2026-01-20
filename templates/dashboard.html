@@ -13,101 +13,113 @@
 
 <body class="bg-gray-900 text-white min-h-screen">
 
-    <div class="p-8">
-        <!-- Header -->
-        <h1 class="text-4xl font-bold mb-8">☁️ Cloud Cost Monitoring Dashboard</h1>
+<div class="p-8">
+    <h1 class="text-4xl font-bold mb-8">☁️ Cloud Cost Monitoring Dashboard</h1>
 
-        <!-- Cards -->
-        <div class="grid grid-cols-3 gap-6 mb-10">
-            <!-- Total Cost (Animated) -->
-            <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
-                <p class="text-gray-400">Total Cost</p>
-                <h2 class="text-3xl font-bold mt-2">
-                    $ <span id="totalCostCounter">0.00</span>
-                </h2>
-            </div>
-
-            <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
-                <p class="text-gray-400">Free Tier Status</p>
-                <h2 class="text-2xl font-bold mt-2 text-green-400">
-                    Within Limits
-                </h2>
-            </div>
-
-            <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
-                <p class="text-gray-400">Monitoring</p>
-                <h2 class="text-2xl font-bold mt-2">Active</h2>
-            </div>
+    <!-- Cards -->
+    <div class="grid grid-cols-3 gap-6 mb-10">
+        <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
+            <p class="text-gray-400">Total Cost (Last 7 Days)</p>
+            <h2 class="text-3xl font-bold mt-2">
+                $ <span id="totalCostCounter">0.00</span>
+            </h2>
         </div>
 
-        <!-- Chart -->
-        <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
-            <canvas id="costChart" data-total-cost="{{ total_cost }}"></canvas>
+        <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
+            <p class="text-gray-400">Free Tier Status</p>
+            <h2 class="text-2xl font-bold mt-2 text-green-400">Within Limits</h2>
+        </div>
+
+        <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
+            <p class="text-gray-400">Monitoring</p>
+            <h2 class="text-2xl font-bold mt-2">Active</h2>
         </div>
     </div>
 
-    <!-- Script -->
-    <script>
-        // ===== Animated Counter =====
-        const totalCostValue = parseFloat(
-            document.getElementById("costChart").dataset.totalCost
-        );
+    <!-- Chart -->
+    <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
+        <canvas id="costChart"
+                data-dates='{{ dates | tojson }}'
+                data-costs='{{ costs | tojson }}'>
+        </canvas>
+    </div>
+</div>
 
-        const counter = document.getElementById("totalCostCounter");
+<script>
+    const canvas = document.getElementById("costChart");
 
-        let current = 0;
-        const duration = 1000; // animation duration (ms)
-        const steps = 60;
-        const increment = totalCostValue / steps;
-        const interval = duration / steps;
+    const dates = JSON.parse(canvas.dataset.dates);
+    const costs = JSON.parse(canvas.dataset.costs);
 
-        const animateCounter = setInterval(() => {
-            current += increment;
-            if (current >= totalCostValue) {
-                current = totalCostValue;
-                clearInterval(animateCounter);
-            }
-            counter.innerText = current.toFixed(2);
-        }, interval);
+    // ===== Animated Total Cost =====
+    const totalCostValue = costs.reduce((a, b) => a + b, 0);
+    const counter = document.getElementById("totalCostCounter");
 
-        // ===== Chart =====
-        const ctx = document.getElementById('costChart');
+    let current = 0;
+    const steps = 60;
+    const increment = totalCostValue / steps;
+    const interval = 1000 / steps;
 
-        new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: ['Day 1'],
-                datasets: [{
-                    label: 'Daily Cost ($)',
-                    data: [totalCostValue],
-                    borderColor: '#38bdf8',
-                    tension: 0.4
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: {
-                        labels: { color: 'white' }
-                    }
+    const anim = setInterval(() => {
+        current += increment;
+        if (current >= totalCostValue) {
+            current = totalCostValue;
+            clearInterval(anim);
+        }
+        counter.innerText = current.toFixed(2);
+    }, interval);
+
+    // ===== Chart =====
+    new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: dates,
+            datasets: [{
+                label: "Daily Cost (USD)",
+                data: costs,
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56,189,248,0.2)",
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: "AWS Cost Over Last 7 Days",
+                    color: "white",
+                    font: { size: 16 }
                 },
-                scales: {
-                    x: {
-                        ticks: { color: 'white' },
-                        grid: { color: '#374151' }
+                legend: {
+                    labels: { color: "white" }
+                }
+            },
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "Date",
+                        color: "white"
                     },
-                    y: {
-                        beginAtZero: true,
-                        min: 0,
-                        ticks: { color: 'white' },
-                        grid: { color: '#374151' }
-                    }
-
+                    ticks: { color: "white" },
+                    grid: { color: "#374151" }
+                },
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Cost (USD)",
+                        color: "white"
+                    },
+                    ticks: { color: "white" },
+                    grid: { color: "#374151" }
                 }
             }
-        
-        });
-    </script>
+        }
+    });
+</script>
 
 </body>
 </html>
