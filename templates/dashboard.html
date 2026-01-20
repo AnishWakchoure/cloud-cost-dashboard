@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Cloud Cost Dashboard</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body class="bg-gray-900 text-white min-h-screen">
+
+    <div class="p-8">
+        <!-- Header -->
+        <h1 class="text-4xl font-bold mb-8">☁️ Cloud Cost Monitoring Dashboard</h1>
+
+        <!-- Cards -->
+        <div class="grid grid-cols-3 gap-6 mb-10">
+            <!-- Total Cost (Animated) -->
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
+                <p class="text-gray-400">Total Cost</p>
+                <h2 class="text-3xl font-bold mt-2">
+                    $ <span id="totalCostCounter">0.00</span>
+                </h2>
+            </div>
+
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
+                <p class="text-gray-400">Free Tier Status</p>
+                <h2 class="text-2xl font-bold mt-2 text-green-400">
+                    Within Limits
+                </h2>
+            </div>
+
+            <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:scale-105 transition">
+                <p class="text-gray-400">Monitoring</p>
+                <h2 class="text-2xl font-bold mt-2">Active</h2>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
+            <canvas id="costChart" data-total-cost="{{ total_cost }}"></canvas>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script>
+        // ===== Animated Counter =====
+        const totalCostValue = parseFloat(
+            document.getElementById("costChart").dataset.totalCost
+        );
+
+        const counter = document.getElementById("totalCostCounter");
+
+        let current = 0;
+        const duration = 1000; // animation duration (ms)
+        const steps = 60;
+        const increment = totalCostValue / steps;
+        const interval = duration / steps;
+
+        const animateCounter = setInterval(() => {
+            current += increment;
+            if (current >= totalCostValue) {
+                current = totalCostValue;
+                clearInterval(animateCounter);
+            }
+            counter.innerText = current.toFixed(2);
+        }, interval);
+
+        // ===== Chart =====
+        const ctx = document.getElementById('costChart');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Day 1'],
+                datasets: [{
+                    label: 'Daily Cost ($)',
+                    data: [totalCostValue],
+                    borderColor: '#38bdf8',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: 'white' }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: 'white' },
+                        grid: { color: '#374151' }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        min: 0,
+                        ticks: { color: 'white' },
+                        grid: { color: '#374151' }
+                    }
+
+                }
+            }
+        
+        });
+    </script>
+
+</body>
+</html>
